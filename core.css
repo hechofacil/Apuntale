@@ -1,0 +1,12 @@
+/* Login y pantallas de aviso */
+.lbox{max-width:420px;margin:8vh auto;padding:28px 24px;background:var(--card,#fff);color:var(--ink,#1d1a17);border:1px solid var(--line,#e9e3db);border-radius:22px;box-shadow:0 20px 50px -20px rgb(0 0 0/.2);display:grid;gap:14px;font-family:"DM Sans",system-ui,sans-serif}
+.lbox h1{margin:0;font:800 26px/1.15 "DM Sans",sans-serif;letter-spacing:-.01em}
+.lbox .lsub{margin:0;color:var(--mute,#6b645c);font-size:15px;line-height:1.5}
+.lbox form{display:grid;gap:12px}.lbox label{display:grid;gap:6px;font-weight:700;font-size:14px}
+.lbox input{min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#e9e3db);font-size:16px;background:var(--card,#fff);color:inherit}
+.lbtn{min-height:50px;border:0;border-radius:14px;background:#ff5a36;color:#fff;font:700 16px "DM Sans",sans-serif;cursor:pointer}
+.lbtn:disabled{opacity:.6}
+.llink{background:none;border:0;color:var(--mute,#6b645c);text-decoration:underline;cursor:pointer;font:inherit}
+.lerr{margin:0;color:#c0132f;font-weight:700;font-size:14px;min-height:1em}
+#nav .in{flex-wrap:nowrap}#nav .brand{margin-right:0}#sync{margin-right:auto;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){#nav .navr{width:auto}#verpag{display:none}}

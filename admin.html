@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administrador</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="core.js"></script>
+<link rel="stylesheet" href="core.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f2,#14110f);--card:light-dark(#fff,#1e1b19);--ink:light-dark(#1d1a17,#f3efe9);--mute:light-dark(#6b645c,#aaa298);--line:light-dark(#e9e3db,#34302b);--ok:light-dark(#0b7a4b,#4fd19a);--red:light-dark(#c0132f,#ff6b81);--brand:#ff5a36}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:2}
+header .in,main{max-width:1100px;margin:0 auto;padding:12px max(4vw,16px)}
+header .in{display:flex;gap:12px;align-items:center}header b{font-size:20px;margin-right:auto}
+main{display:grid;gap:18px;padding-bottom:60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+h2{margin:0 0 12px;font-size:20px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kp .card b{display:block;font:800 30px/1.1 "DM Sans"}
+.kp .card span{color:var(--mute);font-size:14px}
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+label{display:grid;gap:6px;font-weight:700;font-size:14px}
+input,select,textarea{min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:16px;width:100%}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px "DM Sans";cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:6px}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}.btn.s{min-height:36px;padding:0 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.neg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.neg .t{font-weight:800}.mute{color:var(--mute)}.sm{font-size:14px}
+.chip{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.ok{color:var(--ok)}.bad{color:var(--red)}
+.links{font-size:13px;word-break:break-all;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:700;opacity:0;transition:.2s;pointer-events:none;max-width:90vw;text-align:center}#toast.on{opacity:1}
+@media(max-width:640px){.neg{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="app"><div class="lbox"><p class="lsub">Cargando…</p></div></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const PRESETS={"turno:barberia":{"app":"turno","giro":"barberia","n":"Barberías","staff":"barbero","cat":[{"tipo":"servicio","data":{"nombre":"Corte clásico","precio":180,"minutos":30}},{"tipo":"servicio","data":{"nombre":"Corte + barba","precio":280,"minutos":60}},{"tipo":"servicio","data":{"nombre":"Arreglo de barba","precio":140,"minutos":30}},{"tipo":"servicio","data":{"nombre":"Corte niño","precio":150,"minutos":30}},{"tipo":"servicio","data":{"nombre":"Ceja y contorno","precio":80,"minutos":30}}]},"turno:salon":{"app":"turno","giro":"salon","n":"Salones de belleza","staff":"estilista","cat":[{"tipo":"servicio","data":{"nombre":"Corte dama","precio":350,"minutos":60}},{"tipo":"servicio","data":{"nombre":"Tinte completo","precio":950,"minutos":120}},{"tipo":"servicio","data":{"nombre":"Mechas / balayage","precio":1800,"minutos":180}},{"tipo":"servicio","data":{"nombre":"Peinado","precio":450,"minutos":60}},{"tipo":"servicio","data":{"nombre":"Tratamiento capilar","precio":600,"minutos":60}}]},"turno:unas":{"app":"turno","giro":"unas","n":"Uñas","staff":"manicurista","cat":[{"tipo":"servicio","data":{"nombre":"Gelish manos","precio":250,"minutos":60}},{"tipo":"servicio","data":{"nombre":"Acrílico","precio":450,"minutos":90}},{"tipo":"servicio","data":{"nombre":"Pedicure spa","precio":380,"minutos":60}},{"tipo":"servicio","data":{"nombre":"Retiro","precio":120,"minutos":30}},{"tipo":"servicio","data":{"nombre":"Diseño 3D","precio":550,"minutos":120}}]},"turno:spa":{"app":"turno","giro":"spa","n":"Spas y masajes","staff":"terapeuta","cat":[{"tipo":"servicio","data":{"nombre":"Masaje relajante","precio":650,"minutos":60}},{"tipo":"servicio","data":{"nombre":"Masaje descontracturante","precio":750,"minutos":60}},{"tipo":"servicio","data":{"nombre":"Facial hidratante","precio":700,"minutos":60}},{"tipo":"servicio","data":{"nombre":"Piedras calientes","precio":900,"minutos":90}}]},"turno:consultorio":{"app":"turno","giro":"consultorio","n":"Consultorios","staff":"especialista","cat":[{"tipo":"servicio","data":{"nombre":"Consulta general","precio":600,"minutos":30}},{"tipo":"servicio","data":{"nombre":"Primera vez (valoración)","precio":800,"minutos":60}},{"tipo":"servicio","data":{"nombre":"Seguimiento","precio":450,"minutos":30}},{"tipo":"servicio","data":{"nombre":"Limpieza dental","precio":700,"minutos":60}}]},"turno:mascotas":{"app":"turno","giro":"mascotas","n":"Estéticas caninas","staff":"groomer","cat":[{"tipo":"servicio","data":{"nombre":"Baño perro chico","precio":220,"minutos":60}},{"tipo":"servicio","data":{"nombre":"Baño y corte","precio":380,"minutos":90}},{"tipo":"servicio","data":{"nombre":"Baño perro grande","precio":350,"minutos":90}},{"tipo":"servicio","data":{"nombre":"Corte de uñas","precio":90,"minutos":30}}]},"apuntale:reposteria":{"app":"apuntale","giro":"reposteria","n":"Reposterías","fam":"pedidos","cat":[{"tipo":"producto","data":{"nombre":"Pastel 20 personas","precio":450,"stock":0}},{"tipo":"producto","data":{"nombre":"Pastel 40 personas","precio":780,"stock":0}},{"tipo":"producto","data":{"nombre":"Cupcakes (docena)","precio":240,"stock":0}},{"tipo":"producto","data":{"nombre":"Gelatina mosaico","precio":180,"stock":0}},{"tipo":"producto","data":{"nombre":"Pay de queso","precio":260,"stock":0}}]},"apuntale:costura":{"app":"apuntale","giro":"costura","n":"Costura y sublimación","fam":"pedidos","cat":[{"tipo":"producto","data":{"nombre":"Ajuste de pantalón","precio":80,"stock":0}},{"tipo":"producto","data":{"nombre":"Playera sublimada","precio":150,"stock":0}},{"tipo":"producto","data":{"nombre":"Bordado de logo","precio":120,"stock":0}},{"tipo":"producto","data":{"nombre":"Vestido a la medida","precio":1800,"stock":0}},{"tipo":"producto","data":{"nombre":"Cortina (metro)","precio":200,"stock":0}}]},"apuntale:comida":{"app":"apuntale","giro":"comida","n":"Comida por encargo","fam":"pedidos","cat":[{"tipo":"producto","data":{"nombre":"Tamales (docena)","precio":180,"stock":0}},{"tipo":"producto","data":{"nombre":"Comida del día","precio":85,"stock":0}},{"tipo":"producto","data":{"nombre":"Orden de enchiladas","precio":95,"stock":0}},{"tipo":"producto","data":{"nombre":"Pozole (litro)","precio":120,"stock":0}},{"tipo":"producto","data":{"nombre":"Agua fresca (litro)","precio":35,"stock":0}}]},"apuntale:mobiliario":{"app":"apuntale","giro":"mobiliario","n":"Renta de mobiliario","fam":"pedidos","cat":[{"tipo":"producto","data":{"nombre":"Silla plegable","precio":12,"stock":200}},{"tipo":"producto","data":{"nombre":"Mesa redonda","precio":70,"stock":20}},{"tipo":"producto","data":{"nombre":"Mantel","precio":25,"stock":40}},{"tipo":"producto","data":{"nombre":"Brincolín","precio":650,"stock":2}},{"tipo":"producto","data":{"nombre":"Carpa 6×6","precio":900,"stock":3}}]},"apuntale:tiendita":{"app":"apuntale","giro":"tiendita","n":"Tienditas y abarrotes","fam":"fiado","cat":[]},"apuntale:catalogo":{"app":"apuntale","giro":"catalogo","n":"Venta por catálogo","fam":"fiado","cat":[]},"apuntale:ropa":{"app":"apuntale","giro":"ropa","n":"Ropa y apartados","fam":"fiado","cat":[]},"apuntale:purificadora":{"app":"apuntale","giro":"purificadora","n":"Purificadoras de agua","fam":"fiado","cat":[]},"apuntale:gimnasio":{"app":"apuntale","giro":"gimnasio","n":"Gimnasios","fam":"membresias","cat":[{"tipo":"plan","data":{"nombre":"Mensualidad","precio":450,"dias":30}},{"tipo":"plan","data":{"nombre":"Semana","precio":150,"dias":7}},{"tipo":"plan","data":{"nombre":"Visita","precio":50,"dias":1}},{"tipo":"plan","data":{"nombre":"Trimestre","precio":1200,"dias":90}}]},"apuntale:academia":{"app":"apuntale","giro":"academia","n":"Academias y clases","fam":"membresias","cat":[{"tipo":"plan","data":{"nombre":"Inglés niños","precio":800,"dias":30}},{"tipo":"plan","data":{"nombre":"Regularización","precio":600,"dias":30}},{"tipo":"plan","data":{"nombre":"Fútbol infantil","precio":500,"dias":30}},{"tipo":"plan","data":{"nombre":"Guitarra","precio":700,"dias":30}}]},"apuntale:tecnicos":{"app":"apuntale","giro":"tecnicos","n":"Técnicos a domicilio","fam":"servicios","cat":[{"tipo":"servicio","data":{"nombre":"Instalación de minisplit","precio":1800}},{"tipo":"servicio","data":{"nombre":"Mantenimiento de minisplit","precio":450}},{"tipo":"servicio","data":{"nombre":"Carga de gas","precio":900}},{"tipo":"servicio","data":{"nombre":"Diagnóstico","precio":250}}]},"apuntale:limpieza":{"app":"apuntale","giro":"limpieza","n":"Limpieza y fumigación","fam":"servicios","cat":[{"tipo":"servicio","data":{"nombre":"Fumigación casa","precio":650}},{"tipo":"servicio","data":{"nombre":"Limpieza profunda","precio":900}},{"tipo":"servicio","data":{"nombre":"Lavado de sala","precio":550}},{"tipo":"servicio","data":{"nombre":"Fumigación negocio","precio":1200}}]},"apuntale:taller":{"app":"apuntale","giro":"taller","n":"Talleres mecánicos","fam":"servicios","cat":[{"tipo":"servicio","data":{"nombre":"Afinación","precio":1200}},{"tipo":"servicio","data":{"nombre":"Cambio de aceite","precio":650}},{"tipo":"servicio","data":{"nombre":"Frenos","precio":900}},{"tipo":"servicio","data":{"nombre":"Diagnóstico con escáner","precio":350}}]},"apuntale:lavanderia":{"app":"apuntale","giro":"lavanderia","n":"Lavanderías","fam":"servicios","cat":[{"tipo":"servicio","data":{"nombre":"Lavado por kilo","precio":28}},{"tipo":"servicio","data":{"nombre":"Planchado (docena)","precio":180}},{"tipo":"servicio","data":{"nombre":"Edredón","precio":160}},{"tipo":"servicio","data":{"nombre":"Tintorería traje","precio":140}}]}};
+const $=s=>document.querySelector(s),esc=Core.esc,sb=Core.sb,app=$('#app');
+const money=n=>'$'+Math.round(Number(n)||0).toLocaleString('es-MX');
+const hoy=new Date().toISOString().slice(0,10);
+const addMes=f=>{f=String(f||'').slice(0,10);const d=new Date((f&&f>hoy?f:hoy)+'T12:00');d.setMonth(d.getMonth()+1);return d.toISOString().slice(0,10)};
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2800)}
+const slugify=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+let NEGS=[],PRECIO=149;
+async function cargar(){const {data,error}=await sb.from('negocios').select('*').order('created_at',{ascending:false});if(error)throw error;NEGS=data;pintar()}
+function pintar(){
+  const act=NEGS.filter(n=>n.activo),venc=NEGS.filter(n=>n.activo&&n.pagado_hasta&&n.pagado_hasta<hoy);
+  app.innerHTML=`<header><div class="in"><b>Administrador</b><a class="btn s" href="index.html">Mis negocios</a><button class="btn s" id="out">Salir</button></div></header><main>
+  <div class="kp"><div class="card"><span>Negocios activos</span><b>${act.length}</b></div><div class="card"><span>Ingreso mensual aprox.</span><b>${money(sum(act,n=>n.config&&n.config.precio?n.config.precio:(n.app==='turno'?199:149)))}</b></div><div class="card"><span>Pago vencido</span><b class="${venc.length?'bad':''}">${venc.length}</b></div></div>
+  <div class="card"><h2>Dar de alta un negocio</h2>
+   <form class="grid" id="fNew">
+    <label>Nombre del negocio<input name="nombre" required placeholder="Pasteles Lupita"></label>
+    <label>Link (se crea solo)<input name="slug" required pattern="[a-z0-9-]{3,40}" placeholder="pasteles-lupita"></label>
+    <label>Tipo de negocio<select name="tipo" required>${['turno','apuntale'].map(a=>`<optgroup label="${a==='turno'?'Turno (citas)':'Apúntale'}">${Object.entries(PRESETS).filter(([k,p])=>p.app===a).map(([k,p])=>`<option value="${k}">${esc(p.n)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <label>Correo del dueño<input name="email" type="email" required placeholder="dueno@gmail.com"></label>
+    <label>WhatsApp del negocio<input name="tel" inputmode="tel" placeholder="10 dígitos"></label>
+    <label id="lEq">Personal (separado por comas)<input name="equipo" placeholder="Toño, Memo"></label>
+    <label>Precio mensual que le cobras<input name="precio" type="number" min="0" value="149"></label>
+    <label><span><input type="checkbox" name="cat" checked style="width:auto;min-height:0"> Cargar catálogo de ejemplo (lo puede editar)</span></label>
+    <button class="btn p">Crear negocio</button>
+   </form><p class="sm mute" id="msgNew"></p></div>
+  <div class="card"><h2>Negocios (${NEGS.length})</h2>${NEGS.map(n=>{const p=PRESETS[n.app+':'+n.giro]||{n:n.giro},vencido=n.pagado_hasta&&String(n.pagado_hasta).slice(0,10)<hoy;return `<div class="neg"><div>
+    <div class="t">${esc(n.nombre)} ${n.activo?'<span class="chip ok">Activo</span>':'<span class="chip bad">Pausado</span>'} ${vencido?'<span class="chip bad">Pago vencido</span>':''}</div>
+    <div class="sm mute">${n.app==='turno'?'Turno':'Apúntale'} · ${esc(p.n)} · ${esc(n.owner_email)} · pagado hasta ${n.pagado_hasta?esc(String(n.pagado_hasta).slice(0,10)):'—'}</div>
+    <div class="links">Clientes: ${esc(Core.linkPublico(n.slug))}<br>Dueño: ${esc(Core.linkPanel(n.app,n.slug))}</div></div>
+    <div class="row"><button class="btn s" data-pago="${esc(n.id)}">+1 mes pagado</button><button class="btn s" data-act="${esc(n.id)}">${n.activo?'Pausar':'Activar'}</button><button class="btn s" data-copy="${esc(n.id)}">Copiar mensaje de bienvenida</button><a class="btn s" href="${Core.linkPanel(n.app,n.slug)}" target="_blank" rel="noopener">Abrir panel</a></div></div>`}).join('')||'<p class="mute">Aún no hay negocios.</p>'}</div></main>`;
+  $('#out').addEventListener('click',Core.logout);
+  const f=$('#fNew'),E=f.elements;let tocado=false;
+  E.nombre.addEventListener('input',()=>{if(!tocado)E.slug.value=slugify(E.nombre.value)});E.slug.addEventListener('input',()=>{tocado=true});
+  const eqVis=()=>{$('#lEq').style.display=PRESETS[E.tipo.value].app==='turno'?'':'none';E.precio.value=PRESETS[E.tipo.value].app==='turno'?199:149};E.tipo.addEventListener('change',eqVis);eqVis();
+  f.addEventListener('submit',crear);
+}
+const sum=(a,f)=>a.reduce((s,x)=>s+(Number(f(x))||0),0);
+async function crear(e){e.preventDefault();const E=e.target.elements,b=e.target.querySelector('button.p'),pr=PRESETS[E.tipo.value],msg=$('#msgNew');
+  b.disabled=true;b.textContent='Creando…';msg.textContent='';
+  try{
+    const config={tel:E.tel.value.trim(),precio:Number(E.precio.value)||0};
+    if(pr.app==='turno')Object.assign(config,{direccion:'',abre:'10:00',cierra:'20:00',dias:[1,2,3,4,5,6],promo:'15% de descuento en tu próxima visita esta semana'});
+    const {data:n,error}=await sb.from('negocios').insert({slug:E.slug.value.trim().toLowerCase(),nombre:E.nombre.value.trim(),app:pr.app,giro:pr.giro,owner_email:E.email.value.trim().toLowerCase(),config,pagado_hasta:addMes(hoy)}).select().single();
+    if(error)throw error;
+    const rows=[];
+    if(E.cat.checked)pr.cat.forEach(c=>rows.push({negocio_id:n.id,tipo:c.tipo,data:c.data}));
+    if(pr.app==='turno'){const cols=['#5c0f1d','#2350e0','#0b7a4b','#9a5600','#6b2fa3','#0e7490'];(E.equipo.value.split(',').map(x=>x.trim()).filter(Boolean).length?E.equipo.value.split(',').map(x=>x.trim()).filter(Boolean):[E.nombre.value.trim().split(' ')[0]||'Yo']).forEach((nm,i)=>rows.push({negocio_id:n.id,tipo:'equipo',data:{nombre:nm,comision:0,color:cols[i%cols.length]}}))}
+    if(rows.length){const {error:e2}=await sb.from('registros').insert(rows);if(e2)throw e2}
+    toast('Negocio creado ✓');e.target.reset();await cargar();
+  }catch(err){msg.textContent=/duplicate|unique/i.test(err.message||'')?'Ese link ya existe, cámbialo.':Core.err(err)}
+  finally{b.disabled=false;b.textContent='Crear negocio'}}
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  const n=NEGS.find(x=>x.id===(d.pago||d.act||d.copy));if(!n)return;
+  try{
+    if(d.pago){const {error}=await sb.from('negocios').update({pagado_hasta:addMes(n.pagado_hasta),activo:true}).eq('id',n.id);if(error)throw error;toast('Pagado hasta '+addMes(n.pagado_hasta));await cargar()}
+    if(d.act){const {error}=await sb.from('negocios').update({activo:!n.activo}).eq('id',n.id);if(error)throw error;toast(n.activo?'Pausado':'Activado');await cargar()}
+    if(d.copy){const txt=`¡Hola! Tu app de ${n.nombre} ya está lista 🎉\n\n👉 Tu panel (aquí manejas todo): ${Core.linkPanel(n.app,n.slug)}\nEntras con tu correo ${n.owner_email}: te llega un acceso, sin contraseñas.\n\n👉 Link para tus clientes: ${Core.linkPublico(n.slug)}\nPonlo en tu Instagram, Facebook y estado de WhatsApp.\n\nCualquier duda, aquí estoy.`;
+      try{await navigator.clipboard.writeText(txt);toast('Mensaje copiado, pégalo en WhatsApp')}catch(_){prompt('Copia este mensaje:',txt)}}
+  }catch(err){toast(Core.err(err))}});
+async function main(){try{
+  const u=await Core.user();if(!u){Core.loginBox(app,'Administrador','Entra con tu correo de administrador.');return}
+  const {data:admin}=await sb.rpc('es_admin');if(!admin){app.innerHTML=`<div class="lbox"><h1>Sin permiso</h1><p class="lsub">${esc(u.email)} no es administrador.</p><button class="lbtn" id="o2">Salir</button></div>`;$('#o2').addEventListener('click',Core.logout);return}
+  await cargar()}catch(e){app.innerHTML=`<div class="lbox"><h1>No se pudo cargar</h1><p class="lsub">${esc(Core.err(e))}</p></div>`}}
+main();
+}
+</script>
+</body>
+</html>

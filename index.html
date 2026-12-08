@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cargando…</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff5a36'/%3E%3Cpath d='M10 8h12v16H10z' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M13 13h6M13 17h4' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="core.js"></script>
+<link rel="stylesheet" href="core.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f2,#14110f);--card:light-dark(#fff,#1e1b19);--ink:light-dark(#1d1a17,#f3efe9);--mute:light-dark(#6b645c,#aaa298);--line:light-dark(#e9e3db,#34302b)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;padding:0 16px}
+.neg{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+.neg b{display:block}.neg span{color:var(--mute);font-size:14px}
+.lbtn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:0 16px}
+.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div id="app"><div class="lbox"><p class="lsub">Cargando…</p></div></div>
+<script>
+{
+const app=document.getElementById('app'),esc=Core.esc,slug=Core.qs.get('n');
+async function main(){
+  try{
+    if(slug){ // link de un negocio: mandar a su app
+      const {data,error}=await Core.sb.rpc('negocio_publico',{p_slug:slug});if(error)throw error;
+      if(!data){document.title='No disponible';app.innerHTML=`<div class="lbox"><h1>No disponible</h1><p class="lsub">Este negocio no está disponible por ahora. Revisa que el link esté completo.</p></div>`;return}
+      location.replace(data.app+'.html'+location.search);return;
+    }
+    document.title='Entrar a mi negocio';
+    const u=await Core.user();
+    if(!u){Core.loginBox(app,'Entra a tu negocio','Escribe tu correo y te mandamos un acceso. Sin contraseñas.');return}
+    const [{data:negs,error},{data:admin}]=await Promise.all([Core.sb.from('negocios').select('slug,nombre,app,activo').order('nombre'),Core.sb.rpc('es_admin')]);
+    if(error)throw error;
+    if(negs.length===1&&!admin){location.replace(Core.linkPanel(negs[0].app,negs[0].slug));return}
+    app.innerHTML=`<div class="lbox"><h1>Hola 👋</h1><p class="lsub">${esc(u.email)}</p>
+      ${admin?`<a class="lbtn" href="admin.html">Panel de administrador</a>`:''}
+      <div>${negs.map(n=>`<div class="neg"><div><b>${esc(n.nombre)}</b><span>${n.app==='turno'?'Turno':'Apúntale'}${n.activo?'':' · pausado'}</span></div><a class="lbtn sec" href="${Core.linkPanel(n.app,n.slug)}">Abrir</a></div>`).join('')||'<p class="lsub">Todavía no tienes un negocio ligado a este correo. Pide tu alta por WhatsApp al 81 2218 5310.</p>'}</div>
+      <button class="llink" id="out">Salir</button></div>`;
+    document.getElementById('out').addEventListener('click',Core.logout);
+  }catch(e){app.innerHTML=`<div class="lbox"><h1>No se pudo cargar</h1><p class="lsub">${esc(Core.err(e))}</p></div>`}
+}
+main();
+}
+</script>
+</body>
+</html>
