@@ -32,7 +32,7 @@ async function main(){
     }
     document.title='Entrar a mi negocio';
     const u=await Core.user();
-    if(!u){Core.loginBox(app,'Entra a tu negocio','Escribe tu correo y te mandamos un acceso. Sin contraseñas.');return}
+    if(!u){if(!Core.qs.has('entrar')){location.replace('apuntale-demo.html');return}Core.loginBox(app,'Entra a tu negocio','Escribe tu correo y te mandamos un acceso. Sin contraseñas.');return}
     const [{data:negs,error},{data:admin}]=await Promise.all([Core.sb.from('negocios').select('slug,nombre,app,activo').order('nombre'),Core.sb.rpc('es_admin')]);
     if(error)throw error;
     if(negs.length===1&&!admin){location.replace(Core.linkPanel(negs[0].app,negs[0].slug));return}

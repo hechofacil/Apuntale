@@ -52,7 +52,7 @@ let NEGS=[],PRECIO=149;
 async function cargar(){const {data,error}=await sb.from('negocios').select('*').order('created_at',{ascending:false});if(error)throw error;NEGS=data;pintar()}
 function pintar(){
   const act=NEGS.filter(n=>n.activo),venc=NEGS.filter(n=>n.activo&&n.pagado_hasta&&n.pagado_hasta<hoy);
-  app.innerHTML=`<header><div class="in"><b>Administrador</b><a class="btn s" href="index.html">Mis negocios</a><button class="btn s" id="out">Salir</button></div></header><main>
+  app.innerHTML=`<header><div class="in"><b>Administrador</b><a class="btn s" href="index.html?entrar=1">Mis negocios</a><button class="btn s" id="out">Salir</button></div></header><main>
   <div class="kp"><div class="card"><span>Negocios activos</span><b>${act.length}</b></div><div class="card"><span>Ingreso mensual aprox.</span><b>${money(sum(act,n=>n.config&&n.config.precio?n.config.precio:(n.app==='turno'?199:149)))}</b></div><div class="card"><span>Pago vencido</span><b class="${venc.length?'bad':''}">${venc.length}</b></div></div>
   <div class="card"><h2>Dar de alta un negocio</h2>
    <form class="grid" id="fNew">
